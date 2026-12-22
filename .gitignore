@@ -1,0 +1,9 @@
+# installed packages (recreated by npm install)
+node_modules/
+# built apps (recreated by npm run dist)
+dist/
+# logs and system files
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
