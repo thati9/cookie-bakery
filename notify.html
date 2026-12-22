@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cookie Bakery</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <style>
+    :root { --paper: #fffdf8; --ink: #5b4535; --muted: #a08572; --wood: #e9c9a1; --peach: #f4a261; --peach-dark: #d9822b; }
+    body.theme-dark { --paper: #2b1f18; --ink: #f4e4cf; --muted: #c9a888; --wood: #6e4c35; --peach-dark: #e8924a; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: transparent; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+    .card { position: absolute; inset: 6px; display: flex; gap: 16px; align-items: center; padding: 16px 20px;
+      background: var(--paper); color: var(--ink); border: 3px solid var(--wood); border-radius: 20px;
+      box-shadow: 0 4px 0 var(--wood); animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+    @keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+    .icon { font-size: 46px; line-height: 1; animation: ring 1s ease-in-out infinite; flex: none; }
+    @keyframes ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-6deg); } }
+    .txt { flex: 1; min-width: 0; }
+    .t { font-size: 18px; font-weight: 800; color: var(--peach-dark); }
+    .b { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .task { font-size: 13px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acts { display: flex; gap: 8px; margin-top: 10px; }
+    button { border: 2px solid var(--wood); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 6px 16px;
+      font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--wood); }
+    button.primary { background: var(--peach); border-color: var(--peach-dark); color: #fff; box-shadow: 0 3px 0 var(--peach-dark); }
+    button:active { transform: translateY(2px); box-shadow: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon" id="icon">&#128276;</div>
+    <div class="txt">
+      <div class="t" id="title"></div>
+      <div class="b" id="body"></div>
+      <div class="task" id="task"></div>
+      <div class="acts">
+        <button class="primary" id="open"></button>
+        <button id="silence">Silence</button>
+      </div>
+    </div>
+  </div>
+  <script src="notify.js"></script>
+</body>
+</html>

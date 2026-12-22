@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cookie Bakery</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="mode-kitchen">
+
+  <!-- Topping cabinet: slides up while decorating (the extra 30%) -->
+  <section id="cabinet">
+    <div class="cab-head">
+      <span>Topping cabinet</span>
+      <span class="cab-tip" id="cab-tip">Drag a jar or bottle onto your cookie</span>
+    </div>
+    <div class="shelf-row"><span class="shelf-label">Toppings</span><div class="shelf" id="shelf-0"></div></div>
+    <div class="shelf-row"><span class="shelf-label">Toppings</span><div class="shelf" id="shelf-1"></div></div>
+    <div class="shelf-row"><span class="shelf-label">Drizzles</span><div class="shelf" id="shelf-2"></div></div>
+    <div class="shelf-row"><span class="shelf-label">Drizzles</span><div class="shelf" id="shelf-3"></div></div>
+  </section>
+
+  <!-- Showcase: every cookie you have baked -->
+  <section id="showcase">
+    <header class="sc-head">
+      <button class="btn ghost" id="sc-back">&larr; Kitchen</button>
+      <div class="sc-stats" id="sc-stats"></div>
+      <button class="btn ghost" id="btn-export">Back up</button>
+      <label class="btn ghost">Restore<input type="file" id="file-import" accept=".json,application/json" hidden></label>
+    </header>
+    <div class="sc-body">
+      <div id="sc-shelves"></div>
+      <aside id="sc-detail" class="hidden"></aside>
+    </div>
+  </section>
+
+  <!-- The counter: always the bottom 20% -->
+  <main id="counter">
+    <div id="kitchen">
+      <div class="side">
+        <div class="brand">Cookie Bakery <span id="fast-badge" class="badge hidden">fast test</span></div>
+        <div id="status" class="status"></div>
+        <div id="side-actions" class="side-actions"></div>
+        <div class="win-btns">
+          <button class="icon-btn" id="btn-menu" title="Showcase">&#9776;</button>
+          <button class="icon-btn" id="btn-fast" title="Fast oven mode: minutes become seconds (for testing)">&#9889;</button>
+          <button class="icon-btn" id="btn-theme" title="Switch theme">&#127769;</button>
+          <button class="icon-btn" id="btn-monitor" title="Move to the next monitor (Ctrl+Alt+M)">&#128421;</button>
+          <button class="icon-btn" id="btn-hide" title="Hide (Ctrl+Alt+B)">&ndash;</button>
+          <button class="icon-btn" id="btn-quit" title="Close">&times;</button>
+        </div>
+      </div>
+      <div class="station" id="st-pantry"><div class="st-label">Pantry</div><div class="st-body" id="pantry"></div></div>
+      <div class="station" id="st-bowl"><div class="st-label">Bowl</div><div class="st-body" id="bowl-area"></div></div>
+      <div class="station" id="st-fridge"><div class="st-label">Fridge</div><div class="st-body" id="fridge-area"></div></div>
+      <div class="station" id="st-oven"><div class="st-label">Oven<button class="todo-tab" id="btn-todo" title="Open the to-do list (Ctrl+Alt+T)">To-do <span id="todo-count"></span> <b id="todo-arrow">&#9650;</b></button></div><div class="st-body" id="oven-area"></div></div>
+    </div>
+
+    <div id="decor-counter">
+      <div class="side">
+        <div class="brand">Decorate</div>
+        <div class="status"><div class="task" id="decor-title"></div><div class="sub" id="decor-sub"></div></div>
+        <div class="side-actions">
+          <button class="btn ghost small" id="btn-undo">Undo</button>
+          <button class="btn ghost small" id="btn-clear">Clear</button>
+          <button class="btn primary small" id="btn-done">Done</button>
+        </div>
+      </div>
+      <div class="decor-stage" id="decor-stage"><canvas id="decor-canvas" data-drop="cookie"></canvas></div>
+      <div class="decor-info" id="decor-info"></div>
+      <div class="note-panel hidden" id="note-panel">
+        <label>What did you get done?
+          <textarea id="in-note" maxlength="400" placeholder="e.g. Wrote 3 pages and fixed the intro. I finally did it!"></textarea>
+        </label>
+        <div class="side-actions">
+          <button class="btn primary small" id="btn-save">Put it on the shelf</button>
+          <button class="btn ghost small" id="btn-skip">Skip for now</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="drag-ghost"></div>
+<div id="toast"></div>
+
+<script src="data.js"></script>
+<script src="draw.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

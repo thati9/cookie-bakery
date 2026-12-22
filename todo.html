@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>To-do</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <link rel="stylesheet" href="todo.css">
+</head>
+<body>
+<div class="pad">
+  <header>
+    <span class="title">To-do</span>
+    <span class="count" id="count"></span>
+    <button class="ib" id="close" title="Slide the list back down (Ctrl+Alt+T)">&#9660;</button>
+  </header>
+  <div class="add">
+    <input id="new" maxlength="120" placeholder="Add a task, then press Enter">
+    <button class="ib plus" id="add" title="Add">+</button>
+  </div>
+  <ul id="list"></ul>
+  <footer>
+    <span class="tip">Swipe or scribble across a task to cross it out. Double-click to bring it back.</span>
+    <button class="link" id="clear">Clear crossed</button>
+  </footer>
+</div>
+<div id="flash"></div>
+<script src="todo.js"></script>
+</body>
+</html>

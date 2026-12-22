@@ -1,0 +1,57 @@
+{
+  "name": "cookie-bakery",
+  "version": "1.0.0",
+  "description": "A cozy cookie-baking focus timer that sits along the bottom of your screen",
+  "main": "main.js",
+  "author": "You",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest"
+  },
+  "build": {
+    "appId": "com.cookiebakery.app",
+    "productName": "Cookie Bakery",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "style.css",
+      "data.js",
+      "draw.js",
+      "game.js",
+      "todo.html",
+      "todo.css",
+      "todo.js",
+      "notify.html",
+      "notify.js",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Cookie Bakery",
+      "artifactName": "Cookie-Bakery-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Cookie-Bakery-Portable-${version}.${ext}"
+    }
+  }
+}
