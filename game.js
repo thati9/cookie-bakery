@@ -96,6 +96,7 @@ function setScreen(m) {
   if (m === 'kitchen') renderStage();
   if (m === 'decorate') { tool = null; stroke = null; $('#decor-canvas').classList.remove('tool-on'); $('#cab-tip').textContent = 'Click a jar or bottle to pick it'; buildCabinet(); setTimeout(refreshDecorate, 60); setTimeout(refreshDecorate, 400); }
   if (m === 'showcase') { renderShowcase(); setTimeout(drawShowcaseCanvases, 400); }
+  if (m === 'plate') { setTimeout(initPlate, 80); setTimeout(initPlate, 450); }
 }
 const stage = () => cur ? cur.stage : 'setup';
 const FOCUS = ['fridge', 'oven'];
@@ -547,15 +548,24 @@ function saveBake(text) {
 }
 
 // ---------- showcase ----------
-let selected = null;
+let selected = null, scTab = 'shelf';
+const MOODS = [['happy', '&#128522;', 'Happy'], ['proud', '&#129395;', 'Proud'], ['calm', '&#128524;', 'Calm'], ['tired', '&#128564;', 'Tired'], ['stressed', '&#128548;', 'Stressed'], ['sad', '&#128546;', 'Sad']];
+const moodOf = (id) => MOODS.find(m => m[0] === id);
+document.querySelectorAll('.sc-tab').forEach(t => t.addEventListener('click', () => { scTab = t.dataset.tab; selected = null; renderShowcase(); }));
 function renderShowcase() {
   const total = totalFocusMin(), real = db.bakes.filter(b => !b.fast).length;
   const perfect = db.bakes.filter(b => !b.fast && b.quality === 'perfect').length;
   $('#sc-stats').innerHTML = `<b>${real}</b> cookie${real === 1 ? '' : 's'} baked · <b>${fmtDur(total)}</b> of focus · <b>${perfect}</b> perfect`;
-  const list = db.bakes.slice().reverse();
-  $('#sc-shelves').innerHTML = list.length ? list.map(b =>
-    `<button class="sc-cookie ${b.id === selected ? 'sel' : ''}" data-id="${b.id}" title="${esc(b.task)}"><canvas></canvas><span>${esc(FL[b.flavour]?.name || '')}${b.fast ? ' (test)' : ''}</span></button>`).join('')
-    : `<div class="sc-empty">Your shelves are empty. Finish a bake and your first cookie will sit here.</div>`;
+  const onShelf = db.bakes.filter(b => !b.eaten), eaten = db.bakes.filter(b => b.eaten);
+  $('#tab-shelf-n').textContent = onShelf.length; $('#tab-eaten-n').textContent = eaten.length;
+  document.querySelectorAll('.sc-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === scTab));
+  const list = (scTab === 'eaten' ? eaten.slice().sort((a, b) => (b.eaten.at > a.eaten.at ? 1 : -1)) : onShelf.slice().reverse());
+  $('#sc-shelves').innerHTML = list.length ? list.map(b => {
+    const m = b.eaten && moodOf(b.eaten.mood);
+    return `<button class="sc-cookie ${b.id === selected ? 'sel' : ''}" data-id="${b.id}" title="${esc(b.task)}"><canvas></canvas>
+      ${m ? `<i class="mood-badge">${m[1]}</i>` : ''}<span>${esc(FL[b.flavour]?.name || '')}${b.fast ? ' (test)' : ''}</span></button>`;
+  }).join('')
+    : `<div class="sc-empty">${scTab === 'eaten' ? 'No cookies eaten yet. Pick one from the shelf and press Eat.' : 'Your shelf is empty. Finish a bake and your next cookie will sit here.'}</div>`;
   document.querySelectorAll('.sc-cookie').forEach(btn => btn.addEventListener('click', () => { selected = +btn.dataset.id; renderShowcase(); drawShowcaseCanvases(); }));
   renderDetail();
   drawShowcaseCanvases();
@@ -563,16 +573,23 @@ function renderShowcase() {
 function drawShowcaseCanvases() {
   document.querySelectorAll('.sc-cookie').forEach(btn => {
     const b = db.bakes.find(x => x.id === +btn.dataset.id); if (!b) return;
-    drawCookieOn(btn.querySelector('canvas'), 96, 96, { flavour: b.flavour, progress: 1, quality: b.quality, seed: b.seed, decorations: b.decorations });
+    if (b.eaten) drawEatenPlate(btn.querySelector('canvas'), 96, b);
+    else drawCookieOn(btn.querySelector('canvas'), 96, 96, { flavour: b.flavour, progress: 1, quality: b.quality, seed: b.seed, decorations: b.decorations });
   });
   const dc = $('#sc-detail canvas'), b = db.bakes.find(x => x.id === selected);
-  if (dc && b) drawCookieOn(dc, 130, 130, { flavour: b.flavour, progress: 1, quality: b.quality, seed: b.seed, decorations: b.decorations });
+  if (dc && b) {
+    if (b.eaten) drawEatenPlate(dc, 130, b);
+    else drawCookieOn(dc, 130, 130, { flavour: b.flavour, progress: 1, quality: b.quality, seed: b.seed, decorations: b.decorations });
+  }
 }
 function renderDetail() {
   const el = $('#sc-detail'), b = db.bakes.find(x => x.id === selected);
   if (!b) { el.classList.add('hidden'); return; }
   el.classList.remove('hidden');
-  const names = [...new Set(b.decorations.map(d => (d.k === 'd' ? DZ : TP)[d.id]?.name).filter(Boolean))];
+  const names = [...new Set(b.decorations.map(d => (d.k === 't' ? TP : DZ)[d.id]?.name).filter(Boolean))];
+  const m = b.eaten && moodOf(b.eaten.mood);
+  const eatenHtml = b.eaten ? `<div class="field">Eaten<div>${fmtDate(b.eaten.at)}</div></div>
+    <div class="field">How I felt<div class="feel">${m ? `<span class="mood-big">${m[1]}</span> ${m[2]}` : ''}${b.eaten.feeling ? `<p>${esc(b.eaten.feeling)}</p>` : (m ? '' : 'No note')}</div></div>` : '';
   el.innerHTML = `<div class="top"><canvas></canvas><div><h3>${esc(FL[b.flavour]?.name || '')}</h3>
       <span class="q q-${b.quality}">${b.quality}</span><div class="field" style="margin-top:6px">${fmtDate(b.finishedAt)} · ${fmtDur(b.focusMin)} focus${b.fast ? ' · fast test' : ''}</div></div>
       <button class="icon-btn x-btn" id="sc-close" title="Close">&times;</button></div>
@@ -580,19 +597,12 @@ function renderDetail() {
     <div class="field">What I did${b.accomplishment ? `<div>${esc(b.accomplishment)}</div>` : `<textarea id="acc-in" maxlength="400" placeholder="What did you get done?"></textarea>`}
       <div class="detail-actions" id="detail-actions">
         ${b.accomplishment ? `<button class="btn ghost small" id="acc-edit">Edit</button>` : `<button class="btn primary small" id="acc-save">Save</button>`}
-        <button class="btn ghost small trash" id="acc-trash">&#128465; Throw away</button>
+        ${b.eaten ? '' : `<button class="btn small eat" id="acc-eat">&#127869;&#65039; Eat</button>`}
       </div></div>
-    <div class="field">Toppings and drizzles<div>${names.length ? esc(names.join(', ')) : 'Plain and proud'}</div></div>`;
+    <div class="field">Toppings and drizzles<div>${names.length ? esc(names.join(', ')) : 'Plain and proud'}</div></div>${eatenHtml}`;
   $('#sc-close').addEventListener('click', () => { selected = null; renderShowcase(); });
-  $('#acc-trash').addEventListener('click', () => {
-    $('#detail-actions').innerHTML = `<span class="confirm-text">Throw this cookie away? It can't be undone.</span>
-      <button class="btn ghost small" id="trash-keep">Keep it</button><button class="btn small trash-yes" id="trash-yes">Throw away</button>`;
-    $('#trash-keep').addEventListener('click', () => { renderDetail(); drawShowcaseCanvases(); });
-    $('#trash-yes').addEventListener('click', () => {
-      db.bakes = db.bakes.filter(x => x.id !== b.id); selected = null; persist();
-      tone(180, 0.25, 'triangle', 0.15); renderShowcase(); toast('Cookie thrown away.');
-    });
-  });
+  const eatBtn = $('#acc-eat');
+  if (eatBtn) eatBtn.addEventListener('click', () => openPlate(b.id));
   const save = $('#acc-save');
   if (save) save.addEventListener('click', () => { b.accomplishment = $('#acc-in').value.trim(); persist(); renderShowcase(); });
   const edit = $('#acc-edit');
@@ -620,6 +630,129 @@ $('#file-import').addEventListener('change', async e => {
     toast(`Restored ${added} cookie${added === 1 ? '' : 's'}.`);
   } catch (err) { toast('That file is not a Cookie Bakery backup.'); }
 });
+
+// ---------- plate: eat a cookie ----------
+let plate = null; // { id, bites: [[nx, ny, seed]], crumbs: [], done, mood }
+function openPlate(id) {
+  plate = { id, bites: [], crumbs: [], done: false, mood: null, feeling: '' };
+  setScreen('plate');
+}
+function crunch() {
+  try {
+    actx = actx || new AudioContext();
+    for (let k = 0; k < 2; k++) {
+      const len = actx.sampleRate * 0.09, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5) * 0.5;
+      const src = actx.createBufferSource(), f = actx.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 1400 + Math.random() * 800; src.buffer = buf;
+      src.connect(f).connect(actx.destination); src.start(actx.currentTime + k * 0.07);
+    }
+  } catch (e) { }
+}
+let plateGeo = null, plateLayer = null, plateInitial = 0;
+function initPlate() {
+  if (screenMode !== 'plate' || !plate) return;
+  const b = db.bakes.find(x => x.id === plate.id); if (!b) { setScreen('showcase'); return; }
+  const st = $('#pl-stage'), S = Math.max(120, Math.min(st.clientWidth, st.clientHeight) - 10), L = S * 0.66;
+  const c = $('#pl-canvas'); c.style.width = S + 'px'; c.style.height = S + 'px';
+  plateGeo = { S, L, off: (S - L) / 2 };
+  const dpr = window.devicePixelRatio || 1;
+  plateLayer = document.createElement('canvas');
+  plateLayer.width = Math.round(L * dpr); plateLayer.height = Math.round(L * dpr);
+  const lc = plateLayer.getContext('2d'); lc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!plate.done) renderCookie(lc, L, L, { flavour: b.flavour, progress: 1, quality: b.quality, seed: b.seed, decorations: b.decorations });
+  plateInitial = coverage();
+  plate.bites.forEach(([nx, ny, seed]) => cutBite(nx, ny, seed));
+  $('#pl-title').innerHTML = `Snack time: <b>${esc(FL[b.flavour]?.name || '')}</b>`;
+  renderPlate(); renderPlateSide();
+}
+function coverage() {
+  const d = plateLayer.getContext('2d').getImageData(0, 0, plateLayer.width, plateLayer.height).data;
+  let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 20) n++;
+  return n;
+}
+function cutBite(nx, ny, seed) {
+  const { L } = plateGeo, lc = plateLayer.getContext('2d'), r = mulberry32(seed);
+  const cx = L / 2, cy = L / 2, px = cx + nx * L / 2, py = cy + ny * L / 2;
+  const big = L * (0.12 + r() * 0.03), a0 = Math.atan2(cy - py, cx - px);
+  lc.save(); lc.globalCompositeOperation = 'destination-out';
+  lc.beginPath(); lc.arc(px, py, big, 0, Math.PI * 2); lc.fill();
+  for (let k = -2; k <= 2; k++) { const a = a0 + k * 0.42; lc.beginPath(); lc.arc(px + Math.cos(a) * big, py + Math.sin(a) * big, L * 0.032, 0, Math.PI * 2); lc.fill(); }
+  // toasty inside edge where the bite was taken
+  const bk = db.bakes.find(x => x.id === plate.id), col = FL[bk?.flavour]?.baked || '#c98d4a';
+  lc.globalCompositeOperation = 'source-atop';
+  lc.strokeStyle = shade(col, -0.3); lc.lineWidth = L * 0.022;
+  lc.beginPath(); lc.arc(px, py, big + L * 0.006, 0, Math.PI * 2); lc.stroke();
+  for (let k = -2; k <= 2; k++) { const a = a0 + k * 0.42; lc.beginPath(); lc.arc(px + Math.cos(a) * big, py + Math.sin(a) * big, L * 0.038, 0, Math.PI * 2); lc.stroke(); }
+  lc.restore();
+}
+function renderPlate() {
+  const { S, L, off } = plateGeo, b = db.bakes.find(x => x.id === plate.id);
+  const ctx = prepCanvas($('#pl-canvas'), S, S);
+  drawPlate(ctx, S);
+  drawCrumbs(ctx, S, plate.crumbs, FL[b.flavour]?.baked || '#c98d4a');
+  ctx.drawImage(plateLayer, off, off, L, L);
+}
+function renderPlateSide() {
+  const b = db.bakes.find(x => x.id === plate.id), side = $('#pl-side');
+  if (!plate.done) {
+    side.innerHTML = `<h3>Take a bite!</h3>
+      <div class="sub">Click the cookie to bite it. Keep going until it's all gone.</div>
+      <div class="row">Baked for: <b>${esc(b.task)}</b></div>
+      ${b.accomplishment ? `<div class="row">What you did: <b>${esc(b.accomplishment)}</b></div>` : ''}
+      <div class="row">Bites: <b>${plate.bites.length}</b></div>
+      <div class="side-actions"><button class="btn ghost small" id="pl-all">Eat the rest</button></div>`;
+    $('#pl-all').addEventListener('click', finishEating);
+  } else {
+    side.innerHTML = `<h3>How do you feel today?</h3>
+      <div class="moods">${MOODS.map(([id, emo, label]) => `<button class="mood ${plate.mood === id ? 'on' : ''}" data-mood="${id}"><span>${emo}</span>${label}</button>`).join('')}</div>
+      <textarea id="pl-feel" maxlength="500" placeholder="Write a little about your day...">${esc(plate.feeling)}</textarea>
+      <div class="err" id="pl-err"></div>
+      <div class="side-actions"><button class="btn primary small" id="pl-save">Save my feelings</button></div>`;
+    side.querySelectorAll('.mood').forEach(m => m.addEventListener('click', () => {
+      plate.mood = m.dataset.mood; plate.feeling = $('#pl-feel').value; pop(); renderPlateSide();
+    }));
+    $('#pl-feel').addEventListener('input', e => { plate.feeling = e.target.value; $('#pl-err').textContent = ''; });
+    $('#pl-save').addEventListener('click', savePlate);
+  }
+}
+function addCrumbs(cx, cy, n, spread) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, d = spread * (0.3 + Math.random() * 0.7);
+    let x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+    const dd = Math.hypot(x - 0.5, y - 0.5); if (dd > 0.4) { x = 0.5 + (x - 0.5) * 0.4 / dd; y = 0.5 + (y - 0.5) * 0.4 / dd; }
+    plate.crumbs.push({ x, y, s: 0.008 + Math.random() * 0.014, rot: Math.random() * 6, seed: (Math.random() * 1e9) | 0 });
+  }
+}
+function finishEating() {
+  const { L, off, S } = plateGeo;
+  plateLayer.getContext('2d').clearRect(0, 0, L, L);
+  addCrumbs(0.5, 0.5, 14, 0.22);
+  plate.done = true; crunch(); ding(); renderPlate(); renderPlateSide();
+}
+$('#pl-canvas').addEventListener('pointerdown', e => {
+  if (!plate || plate.done || !plateGeo) return;
+  const r = $('#pl-canvas').getBoundingClientRect(), { L, off, S } = plateGeo;
+  const lx = e.clientX - r.left - off, ly = e.clientY - r.top - off;
+  if (lx < 0 || ly < 0 || lx > L || ly > L) return;
+  const dpr = plateLayer.width / L;
+  const a = plateLayer.getContext('2d').getImageData(Math.floor(lx * dpr), Math.floor(ly * dpr), 1, 1).data[3];
+  if (a < 20) return;
+  const nx = (lx - L / 2) / (L / 2), ny = (ly - L / 2) / (L / 2), seed = (Math.random() * 1e9) | 0;
+  plate.bites.push([nx, ny, seed]); cutBite(nx, ny, seed); crunch();
+  addCrumbs((off + lx) / S, (off + ly) / S, 5, 0.12);
+  if (coverage() < plateInitial * 0.14) finishEating();
+  else { renderPlate(); renderPlateSide(); }
+});
+function savePlate() {
+  const b = db.bakes.find(x => x.id === plate.id);
+  plate.feeling = $('#pl-feel').value.trim();
+  if (!plate.mood && !plate.feeling) { $('#pl-err').textContent = 'Pick a mood or write a few words first.'; return; }
+  b.eaten = { at: new Date().toISOString(), mood: plate.mood, feeling: plate.feeling };
+  persist(); plate = null; scTab = 'eaten'; selected = b.id;
+  setScreen('showcase'); toast('Yum! Thanks for sharing how you feel.');
+}
+$('#pl-back').addEventListener('click', () => { plate = null; setScreen('showcase'); });
 
 // ---------- window buttons ----------
 $('#btn-menu').addEventListener('click', () => {
@@ -690,6 +823,7 @@ $('#btn-quit').addEventListener('click', () => api.quit());
 window.addEventListener('resize', () => {
   if (screenMode === 'decorate') refreshDecorate();
   else if (screenMode === 'showcase') drawShowcaseCanvases();
+  else if (screenMode === 'plate') initPlate();
   else { updateTick(); reportOven(); }
 });
 

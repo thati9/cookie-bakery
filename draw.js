@@ -389,3 +389,33 @@ function drawJar(cv, kind, item) {
     ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(x0 + 4, y0 + 10, 3, bh * 0.3);
   }
 }
+
+// A plate, seen from above. S = canvas size, the plate fills most of it.
+function drawPlate(ctx, S) {
+  const c = S / 2, R = S * 0.46;
+  ctx.fillStyle = 'rgba(120,80,50,.16)';
+  ctx.beginPath(); ctx.ellipse(c, c + R * 0.05, R * 1.01, R * 0.99, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createRadialGradient(c - R * 0.2, c - R * 0.25, R * 0.1, c, c, R);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#efe8df');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c, c, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(140,95,60,.18)'; ctx.lineWidth = Math.max(1, S * 0.006);
+  ctx.beginPath(); ctx.arc(c, c, R * 0.74, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#9fd3f0'; ctx.lineWidth = Math.max(1.5, S * 0.012);
+  ctx.beginPath(); ctx.arc(c, c, R * 0.93, 0, Math.PI * 2); ctx.stroke();
+}
+// Crumbs: [{x, y, s, rot, seed}] with x, y, s as fractions of the canvas size
+function drawCrumbs(ctx, S, crumbs, color) {
+  crumbs.forEach(cr => {
+    const r = mulberry32(cr.seed);
+    drawPiece(ctx, 'chunk', cr.x * S, cr.y * S, cr.s * S, [color, shade(color, -0.2)], cr.rot, r);
+  });
+}
+// The small "eaten" picture for the shelf: an empty plate with crumbs
+function drawEatenPlate(cv, size, b) {
+  const ctx = prepCanvas(cv, size, size);
+  drawPlate(ctx, size);
+  const f = FL[b.flavour] || FLAVOURS[0], r = mulberry32((b.seed || 1) + 99);
+  const crumbs = [];
+  for (let i = 0; i < 14; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.3; crumbs.push({ x: 0.5 + Math.cos(a) * d, y: 0.5 + Math.sin(a) * d, s: 0.015 + r() * 0.02, rot: r() * 6, seed: (r() * 1e9) | 0 }); }
+  drawCrumbs(ctx, size, crumbs, f.baked);
+}

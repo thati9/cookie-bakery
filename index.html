@@ -25,6 +25,10 @@
   <section id="showcase">
     <header class="sc-head">
       <button class="btn ghost" id="sc-back">&larr; Kitchen</button>
+      <div class="sc-tabs" id="sc-tabs">
+        <button class="sc-tab on" data-tab="shelf">On the shelf <span id="tab-shelf-n"></span></button>
+        <button class="sc-tab" data-tab="eaten">Eaten <span id="tab-eaten-n"></span></button>
+      </div>
       <div class="sc-stats" id="sc-stats"></div>
       <button class="btn ghost" id="btn-export">Back up</button>
       <label class="btn ghost">Restore<input type="file" id="file-import" accept=".json,application/json" hidden></label>
@@ -32,6 +36,18 @@
     <div class="sc-body">
       <div id="sc-shelves"></div>
       <aside id="sc-detail" class="hidden"></aside>
+    </div>
+  </section>
+
+  <!-- Plate: eat a cookie, then write how you feel -->
+  <section id="plate">
+    <header class="sc-head">
+      <button class="btn ghost" id="pl-back">&larr; Shelf</button>
+      <div class="sc-stats" id="pl-title"></div>
+    </header>
+    <div class="pl-body">
+      <div class="pl-stage" id="pl-stage"><canvas id="pl-canvas"></canvas></div>
+      <aside class="pl-side" id="pl-side"></aside>
     </div>
   </section>
 
